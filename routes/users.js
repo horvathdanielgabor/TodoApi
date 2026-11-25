@@ -3,6 +3,7 @@ const router = express.Router();
 const SHA1 = require('sha1');
 const db = require('../config/db');
 const { generateToken, tokenCheck, verifyToken, adminCheck } = require('../config/jwt');
+const passwdRegExp = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[a-zA-Z\d]{8,}$/;
 
 // -----------------------------------------------
 // Auth ENDPOINTS
@@ -41,7 +42,7 @@ router.post('/login', (req, res) => {
             role: results[0].role
         });
 
-        return res.status(200).json({ token });
+        return res.status(200).json({ message: 'Login successfully', token });
     });
 });
 
@@ -62,13 +63,17 @@ router.post('/register', (req, res) => {
         return res.status(400).json({ error: 'Missing required fields!' });
     }
 
+    if (values[passwdIdx].match(passwdRegExp)){
+        return res.status(400).json({ error: 'The password is not strong enough!' });
+    }
+
     if (values[passwdIdx] != values[confirmIdx]){
         return res.status(400).json({ error: 'The passwords doesn\'t match!' });
     }
 
     db.query(`SELECT * FROM ${table} WHERE email=?`, [values[emailIdx]], (err, results) => {
         if (err){
-            return res.status(500).json({ error: err.error });
+            return res.status(500).json({ error: '[SELECT]'+err });
         }
 
         if (results.length > 0){
@@ -88,7 +93,7 @@ router.post('/register', (req, res) => {
 
         db.query(`INSERT INTO ${table} (${fields}) VALUES(${values})`, (err, results) => {
             if (err){
-                return res.status(500).json({ error: err.error });
+                return res.status(500).json({ error: '[INSERT]'+err });
             }
 
             return res.status(201).json({ message: 'User registered successfully' });
