@@ -41,9 +41,14 @@ router.get('/:id', (req, res) => {
 // POST new todo
 router.post('/', (req, res) => {
     const { title, description, deadline } = req.body
+    
+    if (title == null || description == null || deadline == null){
+        return res.status(400).json({ error: 'Missing required fields' });
+    }
+
     db.query('INSERT INTO tasks (title, description, deadline) VALUES (?, ?, ?)', [title, description, deadline], (err, results) => {
         if (err) {
-            return res.status(500).json({ error: '[INSERT]Failed to insert todos' });
+            return res.status(500).json({ error: '[INSERT]Failed to insert todos' + err });
         }
         
         return res.status(200).json({ message: 'Task created successfully' });

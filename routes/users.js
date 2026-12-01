@@ -145,10 +145,10 @@ router.patch('/passmod', tokenCheck, (req, res) => {
         }
 
         // Build the update query dynamically based on provided fields
-        let updatedFields = Object.keys(req.body).map(field => `${field} = ?`).join(', ');
-        let updatedValues = Object.values(req.body);
+        let updatedFields = [fields[newPasswdIdx], fields[confirmIdx]].map(field => `passwd = SHA1(?)`).join(', ');
+        let updatedValues = [values[newPasswdIdx], values[confirmIdx]];
 
-        db.query(`UPDATE ${table} SET ${updatedFields} WHERE ID=?`, [updatedValues,user.ID], (err, results) => {
+        db.query(`UPDATE ${table} SET ${updatedFields} WHERE ID=?`, [...updatedValues,user.ID], (err, results) => {
             if (err){
                 return res.status(500).json({ error: err.error });
             }
@@ -197,33 +197,35 @@ router.patch('/profile', tokenCheck, (req, res) => {
         return res.status(400).json({ error: 'Missing required fields!' });
     }
 
-    db.query(`SELECT * FROM ${table} WHERE ID=?`, [user.ID], (err, results) => {
+    db.query(`SELECT * FROM ${table} WHERE ID=?`, [user.ID], (err, results1) => {
         if (err){
             return res.status(500).json({ error: err.error });
         }
 
-        if (results.length == 0){
+        if (results1.length == 0){
             return res.status(400).json({ error: 'This user does not exist!' });
         }
 
-        if (values[nameIdx] == results[0].name || values[emailIdx] == results[0].email){
+        if (values[nameIdx] == results1[0].name && values[emailIdx] == results1[0].email){
             return res.status(304).json({ error: 'There were no changes needed!' });
         }
 
-        db.query(`SELECT * FROM ${table} WHERE email=?`, [values[emailIdx]], (err, results) => {
+        db.query(`SELECT * FROM ${table} WHERE email=?`, [values[emailIdx]], (err, results2) => {
             if (err){
                 return res.status(500).json({ error: err.error });
             }
 
-            if (results.length > 0){
-                return res.status(401).json({ error: 'This email is already taken!' });
+            if (results1[0].email != values[emailIdx]){
+                if (results2.length > 0){
+                    return res.status(401).json({ error: 'This email is already taken!' });
+                }
             }
 
             // Build the update query dynamically based on provided fields
-            let updatedFields = Object.keys(req.body).map(field => `${field} = ?`).join(', ');
-            let updatedValues = Object.values(req.body);
+            let updatedFields = [fields[nameIdx], fields[emailIdx]].map(field => `${field} = ?`).join(', ');
+            let updatedValues = [values[nameIdx], values[emailIdx]];
 
-            db.query(`UPDATE ${table} SET ${updatedFields} WHERE ID=?`, [updatedValues,user.ID], (err, results) => {
+            db.query(`UPDATE ${table} SET ${updatedFields} WHERE ID=?`, [...updatedValues,user.ID], (err, results) => {
                 if (err){
                     return res.status(500).json({ error: err.error });
                 }
